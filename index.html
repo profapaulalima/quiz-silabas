@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interativo de Sílabas</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Configuração de Fonte Global (Inter) */
+        body { font-family: 'Inter', sans-serif; }
+
+        /* Estilo para as opções (Botões) */
+        .quiz-option {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            border: 2px solid #003366; /* Azul Marinho Profundo */
+            background-color: #f8f8f8;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .quiz-option:not(.disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 51, 102, 0.2);
+            background-color: #e6f0ff; /* Azul Claro no Hover */
+        }
+
+        /* Classes de Feedback */
+        .correct {
+            background-color: #d1fae5; /* Verde Suave */
+            border-color: #059669 !important; /* Verde Escuro */
+            pointer-events: none;
+        }
+
+        .incorrect {
+            background-color: #fee2e2; /* Vermelho Suave */
+            border-color: #ef4444 !important; /* Vermelho Escuro */
+            pointer-events: none;
+        }
+
+        .disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Container Principal do Quiz -->
+    <div id="quiz-container" class="bg-white p-8 md:p-12 rounded-xl shadow-2xl w-full max-w-4xl transition-all duration-300">
+        
+        <!-- Cabeçalho -->
+        <div class="mb-8 border-b pb-4 border-gray-200">
+            <h1 class="text-4xl font-extrabold text-[#003366] mb-2">Quiz de Sílabas</h1>
+            <p id="progress-text" class="text-xl font-medium text-gray-600">Questão 1 de 10</p>
+        </div>
+
+        <!-- Área do Quiz (Conteúdo) -->
+        <div id="quiz-content">
+            <!-- Título da Pergunta -->
+            <h2 id="question-title" class="text-2xl font-semibold mb-6 text-gray-800"></h2>
+
+            <!-- Opções de Resposta -->
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- As opções serão injetadas aqui pelo JS -->
+            </div>
+
+            <!-- Feedback e Botão Próximo -->
+            <div class="mt-8 flex items-center justify-between min-h-[50px]">
+                <p id="feedback-message" class="text-lg font-bold transition-opacity duration-300"></p>
+                <button id="next-button" class="bg-[#D4AF37] hover:bg-yellow-600 text-[#003366] font-bold py-3 px-8 rounded-lg shadow-md disabled:opacity-50 transition-colors" disabled onclick="nextQuestion()">
+                    Próxima Questão <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tela de Resultado (Escondida inicialmente) -->
+        <div id="result-screen" class="text-center p-10 hidden">
+            <i class="fas fa-trophy text-[#D4AF37] text-6xl mb-4 animate-bounce"></i>
+            <h2 class="text-4xl font-extrabold text-[#003366] mb-4">Quiz Concluído!</h2>
+            <p class="text-xl text-gray-700 mb-6">Você completou o desafio de sílabas.</p>
+            <p id="final-score" class="text-5xl font-extrabold text-green-700 mb-8"></p>
+            <button class="bg-[#003366] hover:bg-blue-800 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-colors" onclick="restartQuiz()">
+                <i class="fas fa-redo mr-2"></i> Jogar Novamente
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            {
+                question: "1. Qual é a correta divisão silábica da palavra 'passarinho'?",
+                options: ["pas-sa-ri-nho", "pa-ssa-ri-nho", "pas-sa-rin-ho", "pa-s-sa-ri-nho"],
+                answer: "pas-sa-ri-nho"
+            },
+            {
+                question: "2. A palavra 'advogado' possui um encontro consonantal. Como ela é dividida corretamente?",
+                options: ["a-dvo-ga-do", "ad-vo-ga-do", "adv-o-ga-do", "ad-v-o-ga-do"],
+                answer: "ad-vo-ga-do"
+            },
+            {
+                question: "3. Quanto ao número de sílabas, como classificamos a palavra 'cooperação' (co-o-pe-ra-ção)?",
+                options: ["Polissílaba", "Trissílaba", "Dissílaba", "Monossílaba"],
+                answer: "Polissílaba"
+            },
+            {
+                question: "4. Qual das seguintes palavras é classificada como DISSÍLABA?",
+                options: ["Lua", "Pé", "Alegria", "Sol"],
+                answer: "Lua"
+            },
+            {
+                question: "5. Assinale a palavra que é PROPAROXÍTONA.",
+                options: ["Médico", "Urubu", "Caráter", "País"],
+                answer: "Médico"
+            },
+            {
+                question: "6. Qual das palavras abaixo é OXÍTONA?",
+                options: ["Mesa", "Lâmpada", "Fácil", "Abacaxi"],
+                answer: "Abacaxi"
+            },
+            {
+                question: "7. Assinale a alternativa que contém uma palavra PAROXÍTONA.",
+                options: ["Sabiá", "Matemática", "Café", "Revólver"],
+                answer: "Revólver"
+            },
+            {
+                question: "8. Na frase 'Ela me deu um nó', os monossílabos 'me', 'um' e 'nó' são classificados, respectivamente, como:",
+                options: ["Átono, Átono, Tônico", "Tônico, Átono, Tônico", "Átono, Tônico, Átono", "Tônico, Tônico, Tônico"],
+                answer: "Átono, Átono, Tônico"
+            },
+            {
+                question: "9. Qual é a sílaba SUBTÔNICA na palavra 'rapidamente'?",
+                options: ["pi", "ra", "men", "te"],
+                answer: "ra"
+            },
+            {
+                question: "10. As palavras 'saudade' e 'saúde' se classificam, respectivamente, como:",
+                options: ["Ditongo e Hiato", "Ambas Hiato", "Ambas Ditongo", "Hiato e Ditongo"],
+                answer: "Ditongo e Hiato"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const questionTitle = document.getElementById('question-title');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const nextButton = document.getElementById('next-button');
+        const progressText = document.getElementById('progress-text');
+        const resultScreen = document.getElementById('result-screen');
+        const quizContent = document.getElementById('quiz-content');
+        const finalScore = document.getElementById('final-score');
+
+        // Função principal para carregar a questão
+        function loadQuestion() {
+            if (currentQuestionIndex >= quizData.length) {
+                showResults();
+                return;
+            }
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            // Atualiza o progresso e o título
+            progressText.textContent = `Questão ${currentQuestionIndex + 1} de ${quizData.length}`;
+            questionTitle.textContent = currentQuestion.question;
+            
+            // Limpa e habilita o botão
+            optionsContainer.innerHTML = '';
+            feedbackMessage.textContent = '';
+            nextButton.disabled = true;
+
+            // Cria as opções
+            currentQuestion.options.forEach(option => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'quiz-option p-6 rounded-xl shadow-md text-xl font-medium text-[#333]';
+                optionElement.textContent = option;
+                optionElement.onclick = () => selectOption(optionElement, option, currentQuestion.answer);
+                optionsContainer.appendChild(optionElement);
+            });
+        }
+
+        // Função para lidar com a seleção de uma opção
+        function selectOption(selectedElement, selectedAnswer, correctAnswer) {
+            // Desabilita todos os cliques
+            document.querySelectorAll('.quiz-option').forEach(opt => opt.classList.add('disabled'));
+            
+            // Marca a opção selecionada
+            if (selectedAnswer === correctAnswer) {
+                // Resposta Correta
+                score++;
+                selectedElement.classList.add('correct');
+                feedbackMessage.className = 'text-lg font-bold text-green-600 transition-opacity duration-300';
+                feedbackMessage.innerHTML = '<i class="fas fa-check-circle mr-2"></i> Resposta Correta! Parabéns.';
+            } else {
+                // Resposta Incorreta
+                selectedElement.classList.add('incorrect');
+                
+                // Encontra e destaca a resposta correta
+                document.querySelectorAll('.quiz-option').forEach(opt => {
+                    if (opt.textContent === correctAnswer) {
+                        opt.classList.add('correct');
+                    }
+                });
+
+                feedbackMessage.className = 'text-lg font-bold text-red-600 transition-opacity duration-300';
+                feedbackMessage.innerHTML = '<i class="fas fa-times-circle mr-2"></i> Resposta Incorreta. Revise o conteúdo!';
+            }
+
+            // Habilita o botão "Próxima Questão"
+            nextButton.disabled = false;
+        }
+
+        // Função para carregar a próxima questão
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        // Função para mostrar os resultados finais
+        function showResults() {
+            quizContent.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            const totalQuestions = quizData.length;
+            finalScore.textContent = `${score} / ${totalQuestions}`;
+            
+            let message = '';
+            if (score === totalQuestions) {
+                message = 'Incrível! Pontuação máxima! Você é um expert em sílabas.';
+                finalScore.classList.replace('text-green-700', 'text-yellow-600');
+            } else if (score >= totalQuestions * 0.7) {
+                message = 'Muito bom! Excelente domínio do assunto. Quase lá!';
+                finalScore.classList.add('text-green-700');
+            } else {
+                message = 'Você se saiu bem! Continue praticando para melhorar.';
+                finalScore.classList.add('text-orange-600');
+            }
+            document.getElementById('result-screen').querySelector('p:nth-child(3)').textContent = message;
+        }
+
+        // Função para reiniciar o quiz
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            resultScreen.classList.add('hidden');
+            quizContent.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // Inicia o quiz ao carregar a página
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
